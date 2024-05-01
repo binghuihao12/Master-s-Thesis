@@ -5,14 +5,14 @@ parser = argparse.ArgumentParser(description='Arguments for ppo_jssp')
 # args for device  设备参数
 parser.add_argument('--device', type=str, default="cuda", help='Number of jobs of instances')
 # args for env 环境参数--工况
-parser.add_argument('--n_j', type=int, default=10, help='Number of jobs of instance')#实例中工件数量
-parser.add_argument('--n_m', type=int, default=5, help='Number of machines instance')#没有并行机的情况下实例中机器数量，也就是阶段的数量
+parser.add_argument('--n_j', type=int, default=20, help='Number of jobs of instance')#实例中工件数量
+parser.add_argument('--n_m', type=int, default=6, help='Number of machines instance')#没有并行机的情况下实例中机器数量，也就是阶段的数量
 # n_p = random.sample([i for i in range(1, 10)], n_m)
-parser.add_argument('--n_p', type=int, default=[4]*15, help='Number of process machines')#每个阶段并行机的数量（**）
+parser.add_argument('--n_p', type=int, default=[4]*10, help='Number of process machines')#每个阶段并行机的数量（**）
 parser.add_argument('--rewardscale', type=float, default=0., help='Reward scale for positive rewards')
 parser.add_argument('--init_quality_flag', type=bool, default=False, help='Flag of whether init state quality is 0, True for 0') #初始状态值标志
-parser.add_argument('--low', type=int, default=1, help='LB of duration')   #每个工序随机时间的低限
-parser.add_argument('--high', type=int, default=99, help='UB of duration')   #duration:工期  每个工序随机时间的高限
+parser.add_argument('--low', type=int, default=40, help='LB of duration')   #每个工序随机时间的低限
+parser.add_argument('--high', type=int, default=45, help='UB of duration')   #duration:工期  每个工序随机时间的高限
 parser.add_argument('--np_seed_train', type=int, default=200, help='Seed for numpy for training')  #用于训练的seed   （训练集）
 parser.add_argument('--np_seed_validation', type=int, default=200, help='Seed for numpy for validation')  #用于验证的seed
 parser.add_argument('--torch_seed', type=int, default=600, help='Seed for torch')

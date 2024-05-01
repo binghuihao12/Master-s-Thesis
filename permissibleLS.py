@@ -179,10 +179,10 @@ def calMchRdyAndStartTimeOfa(a, mchMat, durMat, mchsStartTimes, opIDsOnMchs, opI
         if len(possiblePos) == 0:
             # 如果本条流水线没有可能插入的地方--则starttime设置为-工件和机器就绪时间大的那个,并且修改对应的参数矩阵
             # 开始的位置
-            d = np.where(startTimesForMchOfa == -99)
+            d = np.where(startTimesForMchOfa == -configs.high)
             b = d[0]
             c = d[0][0]
-            index = np.where(startTimesForMchOfa == -99)[0][0]
+            index = np.where(startTimesForMchOfa == -configs.high)[0][0]
             # 找到本流水线的机器就绪时间
             mchRdyTime_a = mchRdyTimeOfa[p_index]
             # a的开始时间为工件和机器就绪时间大的那个
@@ -202,7 +202,7 @@ def calMchRdyAndStartTimeOfa(a, mchMat, durMat, mchsStartTimes, opIDsOnMchs, opI
             # print('legalPos:', legalPos)
             if len(legalPos) == 0:
                 # 对于本条流水线，如果本次动作插不到两个动作之间，则直接放到最后
-                index = np.where(startTimesForMchOfa == -99)[0][0]
+                index = np.where(startTimesForMchOfa == -configs.high)[0][0]
                 # 本次机器就绪时间
                 mchRdyTime_a = mchRdyTimeOfa[p_index]
                 startTime_a = max(jobRdyTime_a, mchRdyTime_a)

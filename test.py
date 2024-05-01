@@ -28,3 +28,11 @@ if __name__ == '__main__':
     a = A(15)
     a.func3()
     print("调用完方法3：value-", a.value)
+    a = [1,2,5,5,4]
+    b =  [i for i, x in enumerate(a) if x == 5]
+    print(b)
+    print("------")
+    a = [[1,2],[3,4],[5,6],[7,8],[9,10]]
+    b = [1,2,3]
+    c = a[b][0]
+    print(c)

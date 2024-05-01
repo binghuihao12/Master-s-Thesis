@@ -43,7 +43,8 @@ def plotgant(task, start, finish, resource):
                        group_tasks=True)
     fig.show()
 
-# 当前函数输入为直接决策出来的工序id，对应工序id的开始和结束时间，对应工序的并行机器id
+# 当前函数输入为直接决策出来的 工序id，对应工序id的开始和结束时间，对应工序的并行机器id,
+# 混合流水车间调度决策结果，当前连铸阶段及其数目为虚拟数目
 def figdata4SP(opIDsOnMchs,mchsStartTimes,mchsEndTimes,opIDsOn_para,n_j,n_m,n_p):
     opIDsOnMchs = np.array(opIDsOnMchs)
     # 处理数据画甘特图
@@ -107,8 +108,8 @@ def figdata4Steel(opIDsOnMchs,mchsStartTimes,mchsEndTimes,opIDsOn_para,n_j,n_m,n
         endtime2fig.append(mchsEndTimes[rowindex][colindex])
         # mchLabel4Time.append(opIDsOn_para[rowindex][colindex])
         if rowindex == 0:
-            tempstr = str(n_m)  # 如果是连铸阶段，设置为一个机器
-        else:  # 非连铸阶段则设置阶段号-机器号
+            tempstr = str(n_m)  # 如果是连铸阶段，设置为一个机器，此处为单浇次处理
+        else:  # 非连铸阶段则设置阶段号-机器号，此处的阶段号是倒排，，所以用n_m - rowindex
             tempstr = str(n_m - rowindex) + '-' + str(opIDsOn_para[rowindex][colindex] + 1)
         mchLabel4Time.append(tempstr)
 
