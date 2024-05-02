@@ -95,7 +95,42 @@ def calMchRdyTimeOfa(n_p, durMat,opIDsOn_paraOfa,opsIDsForMchOfa, startTimesForM
         mchRdyTimeOfa.append(mchRdyTime_a)
     return mchRdyTimeOfa
 
-def calLegalPos(dur_a, jobRdyTime_a, durMat, possiblePos, startTimesForMchOfa_p, opsIDsForMchOfa_p):#此处的possiblepos = np.where(jobRdyTime_a < startTimesForMchOfa_p)[0]
+
+def calLegalPos(dur_a, jobRdyTime_a, durMat, possiblePos, startTimesForMchOfa_p, opsIDsForMchOfa_p):
+    # 当前阶段制定流水线的加工工序结束时间
+    endtime_a_p = startTimesForMchOfa_p + np.take(durMat, opsIDsForMchOfa_p)
+    # possiblePos = np.where(jobRdyTime_a < startTimesForMchOfa_p)[0]
+
+    # 计算间隔大小
+    temp_start = sorted(startTimesForMchOfa_p)
+    temp_end = sorted(endtime_a_p)
+    GapStartTimes = np.append(0, temp_end)[:-1]
+    GapEndTimes = temp_start
+    for i in range(len(GapStartTimes)):
+        # 如果工件就绪时间在间隙中间，那么令间隙的开始时间为jobRdyTime_a，
+        # 由于possiblePos = np.where(jobRdyTime_a < startTimesForMchOfa_p)[0]，所以不存在jobRdyTime_a = GapEndTimes[i]，
+        # 如果jobRdyTime_a = GapStartTimes[i]，那么间隙开始时间可以保持原样
+        if (jobRdyTime_a<GapEndTimes[i]) & (jobRdyTime_a > GapStartTimes[i]):
+            GapStartTimes[i] = jobRdyTime_a
+    Gaplen = np.array(GapEndTimes) - np.array(GapStartTimes)
+
+    # 可能的插入间隙的结束时间
+    a = startTimesForMchOfa_p[possiblePos]
+    possibleGaps = []
+    endTimesForPossiblePos = []
+    # 把可能插入的间隙
+    for item in a:
+        possible_gapid = np.where(GapEndTimes == item)[0]
+        possible_gaplen = Gaplen[possible_gapid]
+        possibleGaps.append(possible_gaplen)
+        endTimesForPossiblePos = GapStartTimes[possible_gapid]
+
+    idxLegalPos = np.where(dur_a <= possible_gaplen)[0]
+    legalPos = np.take(possiblePos, idxLegalPos)
+
+    return idxLegalPos, legalPos, endTimesForPossiblePos
+
+def old_calLegalPos(dur_a, jobRdyTime_a, durMat, possiblePos, startTimesForMchOfa_p, opsIDsForMchOfa_p):#此处的possiblepos = np.where(jobRdyTime_a < startTimesForMchOfa_p)[0]
     # possiblePos：可能出现动作a比之早开始早结束的动作(也就是在此条流水线上a能够在某两个动作间隙完成)
     # PossiblePos：对应的开始时间
     startTimesOfPossiblePos = startTimesForMchOfa_p[possiblePos]
@@ -104,14 +139,32 @@ def calLegalPos(dur_a, jobRdyTime_a, durMat, possiblePos, startTimesForMchOfa_p,
     # 本阶段可能出现晚开始早结束的PossiblePos的前一动作结束时间--startTimesForMchOfa[possiblePos[0]-1] + np.take(durMat, [opsIDsForMchOfa[possiblePos[0]-1]])
     # PossiblePos的前一动作结束时间和工件就绪时间进行比较选择最大值---即为本动作的最早可能开始时间startTimeEarlst
     # 对于startTimeEarlstjob就绪而前一动作尚未结束记录上一动作的结束时间，上一动作如果结束则记录工件就绪时间
-    if possiblePos[0] != 0:
-        # 如果该动作不是第一个动作-也就是他之前有别的动作，则工件不考虑自身就绪时间，可以开始的最早时间是之前动作的结束时间--此时的possiblePos[0]>=1
-        startTimeEarlstpossible = startTimesForMchOfa_p[possiblePos[0] - 1] + np.take(durMat, [
-            opsIDsForMchOfa_p[possiblePos[0] - 1]])
-    else:
-        # 如果可能插入到某动作之前，则判断该动作前是否有动作，如果没有别的动作，由前情可知本动作的开始时间startTimesForMchOfa_p>jobRdyTime_a
-        # 如果该动作是第一个动作-也就是他之前没有别的动作，则不考虑工件自身就绪时间情况下，可以开始的最早时间是0（也就是a想想插入到[0-startTimesForMchOfa_p]时间段之间）
-        startTimeEarlstpossible = 0
+
+    endtime_a_p = startTimesForMchOfa_p + np.take(durMat, opsIDsForMchOfa_p)        #该阶段该流水线对应工序的结束时间
+
+    temp_startTimeEarlstpossible = []
+    for i in range(len(possiblePos)):
+        if possiblePos[i] == 0:
+            # startTimeEarlstpossible = 0
+            temp_startTimeEarlstpossible.append(0)
+        else:
+            # startTimeEarlstpossible = endtime_a_p[possiblePos[i] - 1]
+            temp_startTimeEarlstpossible.append(endtime_a_p[possiblePos[i] - 1])
+
+    startTimeEarlstpossible = min(temp_startTimeEarlstpossible)
+
+
+
+    # if possiblePos[0] != 0:
+    #     # 如果该动作不是第一个动作-也就是他之前有别的动作，则工件不考虑自身就绪时间，可以开始的最早时间是之前动作的结束时间--此时的possiblePos[0]>=1
+    #     startTimeEarlstpossible = startTimesForMchOfa_p[possiblePos[0] - 1] + np.take(durMat, [
+    #         opsIDsForMchOfa_p[possiblePos[0] - 1]])
+    # else:
+    #     # 如果可能插入到某动作之前，则判断该动作前是否有动作，如果没有别的动作，由前情可知本动作的开始时间startTimesForMchOfa_p>jobRdyTime_a
+    #     # 如果该动作是第一个动作-也就是他之前没有别的动作，则不考虑工件自身就绪时间情况下，可以开始的最早时间是0（也就是a想想插入到[0-startTimesForMchOfa_p]时间段之间）
+    #     startTimeEarlstpossible = 0
+
+
     # print("here:",possiblePos[0] ,startTimeEarlstpossible,jobRdyTime_a)
     # if possiblePos[0] == 0:
     #     # 如果可能插入到某动作之前，则判断该动作前是否有动作，如果没有别的动作，由前情可知本动作的开始时间startTimesForMchOfa_p>jobRdyTime_a
@@ -131,8 +184,9 @@ def calLegalPos(dur_a, jobRdyTime_a, durMat, possiblePos, startTimesForMchOfa_p,
     idxLegalPos = np.where(dur_a <= possibleGaps)[0]
     legalPos = np.take(possiblePos, idxLegalPos)
     # print("gap:",possibleGaps,startTimesOfPossiblePos,endTimesForPossiblePos,possiblePos[0],startTimeEarlstpossible)
-    # print("可能插入的间隙大小/加工时间/允许插入/间隙开始时间", possibleGaps, dur_a,legalPos,endTimesForPossiblePos)
-    # print("/startTimeEarlst/jobRdyTime_a/startTimeEarlstpossible",startTimeEarlst,jobRdyTime_a,startTimeEarlstpossible)
+
+    print("可能插入的间隙大小/加工时间/允许插入/间隙开始时间", possibleGaps, dur_a,legalPos,endTimesForPossiblePos)
+    print("/startTimeEarlst/jobRdyTime_a/startTimeEarlstpossible",startTimeEarlst,jobRdyTime_a,startTimeEarlstpossible)
     return idxLegalPos, legalPos, endTimesForPossiblePos
 
 def calMchRdyAndStartTimeOfa(a, mchMat, durMat, mchsStartTimes, opIDsOnMchs, opIDsOn_para,n_p,jobRdyTime_a):
@@ -199,7 +253,7 @@ def calMchRdyAndStartTimeOfa(a, mchMat, durMat, mchsStartTimes, opIDsOnMchs, opI
             # startTimesForMchOfa_p为本阶段本流水线上的开始时间，opsIDsForMchOfa_p为本阶段本流水线上的操作序列
             idxLegalPos, legalPos, endTimesForPossiblePos = calLegalPos(dur_a, jobRdyTime_a, durMat, possiblePos,
                                                                         startTimesForMchOfa_p,opsIDsForMchOfa_p)
-            # print('legalPos:', legalPos)
+            print('legalPos:', legalPos)
             if len(legalPos) == 0:
                 # 对于本条流水线，如果本次动作插不到两个动作之间，则直接放到最后
                 index = np.where(startTimesForMchOfa == -configs.high)[0][0]
@@ -252,7 +306,7 @@ if __name__ == "__main__":
     from uniform_instance_gen import uni_instance_gen
     import time
 
-    n_j = 10
+    n_j = 25
     n_m = 5
     # n_p = random.sample([i for i in range(1, 10)], n_m)
     # # 先设置成全4，代表每个阶段并行机的个数--特殊的并行机制，每个阶段都一致
@@ -305,7 +359,7 @@ if __name__ == "__main__":
 
         # 此处的a是随机选择
         action = np.random.choice(omega[np.where(mask == 0)])
-        # print(action)
+        print("当前动作：",action)
 
         # d=np.take(data[-1], action)
         mch_a = np.take(data[-1], action) - 1

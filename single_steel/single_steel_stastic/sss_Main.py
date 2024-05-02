@@ -59,10 +59,14 @@ def fakeData(situation):
 
     # 遍历浇次，对某个浇次的数据设置连铸加工时间累计
     for pourIds in situation.Pouridseqs:      #对于每个浇次
-        temptime = 0
-        for heatIds in pourIds:   #对于某浇次的炉次
-            temptime += situation.Protime[heatIds][0]       #连铸时间累计
-            situation.Protime[heatIds][0] = temptime
+        temptime = []
+        temp = 0
+        for heatIds in pourIds:  # 对于某浇次的炉次
+            temp += situation.Protime[heatIds][0]  # 连铸时间累计
+            temptime.append(temp)
+        temptime.reverse()
+        for index, heatIds in enumerate(pourIds):
+            situation.Protime[heatIds][0] = temptime[index]
 
     # # 把反转后的第一列加工时间，也就是正序最后一阶段，连铸阶段的加工时间改为连铸时间
     # for i in range(len(Protime)):
@@ -168,7 +172,8 @@ def steelSP():
 
     # Pouridseqs =[[0,1,2,3,4],[5,6,7,8,9]]
     # 真实工况
-    Mchids_Cc = [0,0]           #浇次数目
+    Mchids_Cc = [0,1]           #浇次数目
+    configs.n_p = [2] * configs.n_m
     realsitu = Situation(configs.n_j,configs.n_m,configs.n_p,Protime,Proseq,Cct,Pouridseqs,Mchids_Cc,low=configs.low, high=configs.high)
 
 
