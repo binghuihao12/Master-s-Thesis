@@ -31,7 +31,7 @@ parser.add_argument('--num_mlp_layers_critic', type=int, default=2, help='No. of
 parser.add_argument('--hidden_dim_critic', type=int, default=32, help='hidden dim of MLP in critic')#评论家mlp的隐藏维度
 # args for PPO  PPO参数
 parser.add_argument('--num_envs', type=int, default=16, help='No. of envs for training') #第*个训练环境,batch_size
-parser.add_argument('--max_updates', type=int, default=8000, help='No. of episodes of each env for training')  #每个环境的训练次
+parser.add_argument('--max_updates', type=int, default=3000, help='No. of episodes of each env for training')  #每个环境的训练次
 parser.add_argument('--lr', type=float, default=2e-5, help='lr')  #学习率
 parser.add_argument('--decayflag', type=bool, default=False, help='lr decayflag')
 parser.add_argument('--decay_step_size', type=int, default=2000, help='decay_step_size')

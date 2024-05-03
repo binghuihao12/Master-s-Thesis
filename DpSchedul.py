@@ -1,7 +1,7 @@
 # -*- codeing = utf-8 -*-     #设置编码为utf-8 打印输出中文时不会出乱码
 # @Time : 2024/4/17 21:16     #创建的日期 和 时间
 # @Author : LBR             #作者名
-# @File : DpSchedul.py          #文件名
+# @File : ssd_main_old.py          #文件名
 # @Software : PyCharm #使用的软件
 # @objective :  动态调度--先整混合流水车间
 import copy

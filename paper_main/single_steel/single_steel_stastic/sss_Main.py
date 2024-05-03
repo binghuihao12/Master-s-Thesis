@@ -8,13 +8,14 @@ import copy
 
 import numpy as np
 import torch
-import plotgant
+
 from PPO_jssp_multiInstances import PPO, Memory
 from Params import configs
 from agent_utils import select_action
 from mb_agg import g_pool_cal
+from paper_main import plotgant
 from permissibleLS import permissibleLeftShift
-from single_steel.Situation import Situation
+from paper_main.Situation import Situation
 
 from JSSP_Env import SJSSP
 import time
@@ -78,6 +79,8 @@ def fakeData(situation):
     #     # during[len(during)-1-i][0] = 10*i      #设置每一行的第一列全为10---代表每个工件的第一道工序-连铸的就绪时间
     #     # 不同时间代表该工序后的开始顺序，也就是连铸顺序
 
+
+
     print("Protime:",Protime)
 
     print("fake:",situation.Protime,situation.Mchslist)
@@ -131,7 +134,7 @@ def steelSP():
     # ppo.policy.load_state_dict(torch.load(
     #     '...MyNetwork/{}.pth'.format(str(configs.n_j) + '_' + str(configs.n_m) + '_' + str(configs.low) + '_' + str(configs.high)),
     #     map_location=device))
-    str = "D:/Lbr/Project/torchPRG/L2D-main/MyNetwork/10_5_1_99.pth"
+    str = "D:/Lbr/Project/torchPRG/L2D-main/MyNetwork/10_5_40_45.pth"
     ppo.policy.load_state_dict(torch.load(str,map_location=device))
 
     # n_j = 10
@@ -261,6 +264,7 @@ def steelSP():
             break
     t2 = time.time()
     print("time_RL:",t2 - t1)
+    # print("flags:",env.flags)
 
     durAlongMchs = np.take(fakesitu.Protime, opIDsOnMchs)
     mchsEndTimes = mchsStartTimes + durAlongMchs
@@ -278,7 +282,7 @@ def steelSP():
     realsol(mchsStartTimes, mchsEndTimes, opIDsOnMchs, fakesitu)
 
     # 以下是决策结果经过正排序后
-    plotgant.figdata4Steel(opIDsOnMchs,mchsStartTimes,mchsEndTimes,opIDsOn_para,fakesitu.Num_heat,fakesitu.Num_process,fakesitu.Mchslist)
+    plotgant.figdata4Steel(opIDsOnMchs,mchsStartTimes,mchsEndTimes,opIDsOn_para,fakesitu.Num_heat,fakesitu.Num_process,fakesitu.Mchslist,fakesitu)
 
 
 if __name__ == '__main__':

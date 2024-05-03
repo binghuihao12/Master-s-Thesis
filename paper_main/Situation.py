@@ -39,10 +39,10 @@ class Situation:
         return f"炉次数: {self.Num_heat}\t加工阶段: {self.Num_process}\t并行机数目: {self.Mchslist}\t" \
                f"加工时间范围: {self.low}-{self.high}\n浇次情况: {self.Pouridseqs}"
 
-    def addOrder(self,Insert_Heat,insertT,Insert_Protime, Insert_Proseq,Insert_pour,Insert_Pouridseqs):
+    def addOrder(self,Insert_Heat,InsertT,Insert_Protime, Insert_Proseq,Insert_pour,Insert_Pouridseqs):
         # 记录插入订单
         self.Insert_Heat = Insert_Heat
-        self.insertT = insertT
+        self.InsertT = InsertT
         self.Insert_Protime = Insert_Protime
         self.Insert_Proseq = Insert_Proseq
         self.Insert_pour = Insert_pour
@@ -79,6 +79,7 @@ class Situation:
             if accHeatid_processid in sublist:      #判断炉次id对应的浇次索引
                 PourMchid_accHeatis = self.Mchids_Cc[index]     #该浇次对应的连铸机id
         return PourMchid_accHeatis
+
     def save(self):
         # 将对象保存到pkl文件
         str = "./genfile/situ_{}_{}.pkl".format(self.Num_heat,self.Num_process)

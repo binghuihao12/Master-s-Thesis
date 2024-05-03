@@ -12,11 +12,9 @@ from PPO_jssp_multiInstances import PPO, Memory
 from Params import configs
 from agent_utils import select_action
 from mb_agg import g_pool_cal
-from muli_steel import plotgant
-from muli_steel.Situation import Situation
+from paper_main import plotgant
+from paper_main.Situation import Situation
 from permissibleLS import permissibleLeftShift
-
-
 from JSSP_Env import SJSSP
 import time
 
@@ -309,7 +307,7 @@ def steelSP():
     realsol(mchsStartTimes, mchsEndTimes, opIDsOnMchs, fakesitu)
 
     # 以下是决策结果经过正排序后
-    plotgant.figdata4Steel(opIDsOnMchs,mchsStartTimes,mchsEndTimes,opIDsOn_para,fakesitu.Num_heat,fakesitu.Num_process,fakesitu.Mchslist,fakesitu)
+    plotgant.figdata4Steel(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para, fakesitu.Num_heat, fakesitu.Num_process, fakesitu.Mchslist, fakesitu)
 
 
 if __name__ == '__main__':

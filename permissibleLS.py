@@ -130,6 +130,7 @@ def calLegalPos(dur_a, jobRdyTime_a, durMat, possiblePos, startTimesForMchOfa_p,
 
     return idxLegalPos, legalPos, endTimesForPossiblePos
 
+# 此处因为想取并行机器上的最先加工的时间，取成了最先决策的动作，不一定是时间最先的，所以会出现加工冲突的问题
 def old_calLegalPos(dur_a, jobRdyTime_a, durMat, possiblePos, startTimesForMchOfa_p, opsIDsForMchOfa_p):#此处的possiblepos = np.where(jobRdyTime_a < startTimesForMchOfa_p)[0]
     # possiblePos：可能出现动作a比之早开始早结束的动作(也就是在此条流水线上a能够在某两个动作间隙完成)
     # PossiblePos：对应的开始时间
@@ -253,7 +254,7 @@ def calMchRdyAndStartTimeOfa(a, mchMat, durMat, mchsStartTimes, opIDsOnMchs, opI
             # startTimesForMchOfa_p为本阶段本流水线上的开始时间，opsIDsForMchOfa_p为本阶段本流水线上的操作序列
             idxLegalPos, legalPos, endTimesForPossiblePos = calLegalPos(dur_a, jobRdyTime_a, durMat, possiblePos,
                                                                         startTimesForMchOfa_p,opsIDsForMchOfa_p)
-            print('legalPos:', legalPos)
+            # print('legalPos:', legalPos)
             if len(legalPos) == 0:
                 # 对于本条流水线，如果本次动作插不到两个动作之间，则直接放到最后
                 index = np.where(startTimesForMchOfa == -configs.high)[0][0]
@@ -416,6 +417,8 @@ if __name__ == "__main__":
     print('opIDsOn_para\n', env.opIDsOn_para)
     print("历时",t2 - t1)
     print('Cmax:',mchsEndTimes.max())
+
+
 
     # print('processnum\n',env.number_of_process)
     # print(env.adj)
