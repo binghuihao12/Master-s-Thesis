@@ -32,14 +32,14 @@ def plotgant(task, start, finish, resource):
     # 修改各个色块的标签
     df['Resource'] = df['Resource'].astype(str)
 
-    print(df)
+    # print(df)
 
     # 增加对应个数的颜色
     r = lambda: random.randint(0, 255)
     colors = []
     for i in range(max(resource)+1):
         colors.append('#%02X%02X%02X' % (r(), r(), r()))
-    print("colors:",colors)
+    # print("colors:",colors)
     from plotly.figure_factory import create_gantt
 
     fig = create_gantt(df, colors=colors, index_col='Resource', reverse_colors=True, show_colorbar=True,

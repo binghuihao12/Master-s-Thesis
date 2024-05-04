@@ -1,10 +1,11 @@
 # -*- codeing = utf-8 -*-     #设置编码为utf-8 打印输出中文时不会出乱码
 # @Time : 2024/5/3 8:59     #创建的日期 和 时间
 # @Author : LBR             #作者名
-# @File : ssd_main.py          #文件名
+# @File : dynamic_steel_main.py          #文件名
 # @Software : PyCharm #使用的软件
 # @objective :单浇次动态调度
 import copy
+import pickle
 
 import numpy as np
 
@@ -56,7 +57,7 @@ def fakeData(situation):
         temp = Mchslist[j]
         Mchslist[j] = Mchslist[len(Mchslist) - 1 - j]
         Mchslist[len(Mchslist) - 1 - j] = temp
-    print("Mchslist", Mchslist)
+    # print("Mchslist", Mchslist)
 
 
     # 遍历浇次，对某个浇次的数据设置连铸加工时间累计
@@ -112,12 +113,11 @@ def fakeData(situation):
                     situation.Protime[j][0] += startT_Cc[i]  # 取出浇次对应的炉次开始时间，把每炉次的连铸加工时间+startT
                 situation.startTs_Cc[indices[i]] = startT_Cc[i]
 
-    print("Protime:",Protime)
-
-    print("fake:",situation.Protime,situation.Mchslist)
+    # print("Protime:",Protime)
+    #
+    # print("fake:",situation.Protime,situation.Mchslist)
 
     return situation
-
 
 # 得到结果后反转结果
 def realsol(mchsStartTimes,mchsEndTimes,opIDsOnMchs,opIDsOn_para,fakesitu):
@@ -149,7 +149,7 @@ def realsol(mchsStartTimes,mchsEndTimes,opIDsOnMchs,opIDsOn_para,fakesitu):
             real_opid = rowindex * fakesitu.Num_process + colindex
             opIDsOnMchs[i][j] = real_opid
             if colindex == fakesitu.Num_process - 1:  # 如果是连铸机阶段，则修改对应的连铸并行机器为0
-                opIDsOn_para[i][j] = 0
+                opIDsOn_para[i][j] = fakesitu.cal_processid_CcMchID(temp)
 
     # 得到正序决策的最大完工时间
     print('Cmax:', mchsEndTimes.max())
@@ -172,12 +172,12 @@ def steelSP(situation):
               hidden_dim_critic=configs.hidden_dim_critic)
     # 直接加载
     
-    str = "D:/Lbr/Project/torchPRG/L2D-main/paper_main/single_steel/10_5_40_45.pth"
-    ppo.policy.load_state_dict(torch.load(str,map_location=device))
+    # str = "./10_5_40_45.pth"
+    # ppo.policy.load_state_dict(torch.load(str,map_location=device))
     
-    # ppo.policy.load_state_dict(torch.load(
-    #     './{}.pth'.format(str(situation.Num_heat) + '_' + str(situation.Num_process) + '_' + str(situation.low) + '_' + str(situation.high)),
-    #     map_location=device))
+    ppo.policy.load_state_dict(torch.load(
+        '../MyNetwork/{}.pth'.format(str(situation.Num_heat) + '_' + str(situation.Num_process) + '_' + str(situation.low) + '_' + str(situation.high)),
+        map_location=device))
 
     # 以下开始用转换顺序后的混合流水车间进行调度决策
     env = SJSSP(n_j=situation.Num_heat, n_m=situation.Num_process, n_p=situation.Mchslist)  # (**)
@@ -262,10 +262,10 @@ def steelSP(situation):
     mchsEndTimes = mchsStartTimes + durAlongMchs
 
     # 以下是决策结果整理
-    print('mchsStartTimes/n', mchsStartTimes)
-    print('mchsEndTimes/n', mchsEndTimes)
-    print('opIDsOn_para/n', opIDsOn_para)
-    print('opIDsOnMchs/n', opIDsOnMchs)
+    # print('mchsStartTimes\n', mchsStartTimes)
+    # print('mchsEndTimes\n', mchsEndTimes)
+    # print('opIDsOn_para\n', opIDsOn_para)
+    # print('opIDsOnMchs\n', opIDsOnMchs)
 
     # 以下是倒序决策的流水车间的甘特图结果
     # plotgant.figdata4SP(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para, situation.Num_heat,
@@ -307,13 +307,13 @@ def usenet(newSitu, flag_nochange, oldsolution):
               num_mlp_layers_critic=configs.num_mlp_layers_critic,
               hidden_dim_critic=configs.hidden_dim_critic)
     # 直接加载
-    str = "D:/Lbr/Project/torchPRG/L2D-main/paper_main/single_steel/12_5_40_45.pth"
-    ppo.policy.load_state_dict(torch.load(str, map_location=device))
+    # str = "D:/Lbr/Project/torchPRG/L2D-main/paper_main/single_steel/12_5_40_45.pth"
+    # ppo.policy.load_state_dict(torch.load(str, map_location=device))
 
-    # ppo.policy.load_state_dict(torch.load(
-    #     './MyNetwork/{}.pth'.format(
-    #         str(newSitu.New_Num_heat) + '_' + str(newSitu.Num_process) + '_' + str(newSitu.low) + '_' + str(newSitu.high)),
-    #     map_location=device))
+    ppo.policy.load_state_dict(torch.load(
+        '../MyNetwork/{}.pth'.format(
+            str(newSitu.New_Num_heat) + '_' + str(newSitu.Num_process) + '_' + str(newSitu.low) + '_' + str(newSitu.high)),
+        map_location=device))
 
     SEED = 10
     np.random.seed(SEED)
@@ -365,7 +365,7 @@ def usenet(newSitu, flag_nochange, oldsolution):
                            mask=mask_torch.unsqueeze(0))
 
         action_tensor, a_idx = select_action(pi, candidate_torch, memory)
-        print("action:",action_tensor)
+        # print("action:",action_tensor)
         action_cpu = action_tensor.cpu()
 
         action_np = action_cpu.numpy()
@@ -378,7 +378,7 @@ def usenet(newSitu, flag_nochange, oldsolution):
         # print("fea:",fea)
 
         if env.done():
-            print('opIDsOnMchs/n',env.opIDsOnMchs)
+            print('决策完成')
             # print('LBs/n', env.LBs)
             break
     # t2 = time.time()
@@ -387,25 +387,25 @@ def usenet(newSitu, flag_nochange, oldsolution):
     durAlongMchs = np.take(newSitu.New_Protime, env.opIDsOnMchs)
     mchsEndTimes = env.mchsStartTimes + durAlongMchs
 
-    print('mchsStartTimes/n', env.mchsStartTimes)
-    print('mchsEndTimes/n', mchsEndTimes)
-    print('opIDsOn_para/n', env.opIDsOn_para)
-    print('Cmax:', mchsEndTimes.max())
+    # print('mchsStartTimes\n', env.mchsStartTimes)
+    # print('mchsEndTimes\n', mchsEndTimes)
+    # print('opIDsOn_para\n', env.opIDsOn_para)
+    # print('Cmax:', mchsEndTimes.max())
 
     # 画甘特图--先注释
     # opMcs = [0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1,2]
-    plotgant.figdata4SP(env.opIDsOnMchs,env.mchsStartTimes,mchsEndTimes,env.opIDsOn_para, n_j=newSitu.New_Num_heat, n_m=newSitu.Num_process, n_p=newSitu.Mchslist)
+    # plotgant.figdata4SP(env.opIDsOnMchs,env.mchsStartTimes,mchsEndTimes,env.opIDsOn_para, n_j=newSitu.New_Num_heat, n_m=newSitu.Num_process, n_p=newSitu.Mchslist)
     return env.opIDsOnMchs,env.mchsStartTimes,mchsEndTimes,env.opIDsOn_para
 
-def ssd_main():
+def ds_main():      #dynamic_steel_main
     # 生成原订单
     # 生成工况参数
-    Cct = [30] * configs.n_j
+    Cct = [20] * configs.n_j
     Protime, Proseq = uni_instance_gen(n_j=configs.n_j, n_m=configs.n_m, low=configs.low, high=configs.high,
                                        Cct=Cct)  # 此处随机生成对应的duringtime，如果修改为炼钢，那么需要在手动对第一列时间进行修改
-    Pouridseqs = [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9],[10, 11, 12, 13, 14], [15, 16, 17, 18, 19]]  # 两个浇次，在不同连铸机上
+    Pouridseqs = [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9]] #,[10, 11, 12, 13, 14],[15, 16, 17, 18, 19]]  # 两个浇次，在不同连铸机上
 
-    Mchids_Cc = [0, 1, 0, 1]  # 浇次数目
+    Mchids_Cc = [0, 1]  #, 0, 1]  # 浇次数目
     realsitu = Situation(configs.n_j, configs.n_m, configs.n_p, Protime, Proseq, Cct, Pouridseqs, Mchids_Cc,
                          low=configs.low, high=configs.high)
 
@@ -417,6 +417,14 @@ def ssd_main():
     # 返回的是机器号，开始时间、结束时间、并行机器号
     opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para = steelSP(fakesitu)
 
+    print("realsitu",realsitu)
+
+    print('mchsStartTimes\n', mchsStartTimes)
+    print('mchsEndTimes\n', mchsEndTimes)
+    print('opIDsOn_para\n', opIDsOn_para)
+    print('opIDsOnMchs:\n', opIDsOnMchs)
+
+
     oldsolution = Solution(fakesitu.Num_heat,fakesitu.Num_process,fakesitu.Mchslist,fakesitu.Protime,opIDsOnMchs,mchsStartTimes,mchsEndTimes,opIDsOn_para)
     oldsolution_1st = copy.deepcopy(oldsolution)        #炼钢调度初始情况
 
@@ -424,7 +432,7 @@ def ssd_main():
     InsertT =120
     # 新订单情况
     Insert_Heat = 2
-    new_lianzhutime = [10] * Insert_Heat
+    new_lianzhutime = [20] * Insert_Heat
     Insert_pour = 1
     Insert_Pouridseqs = [i+realsitu.Num_heat for i in range(Insert_Heat)]
     Insert_Protime,Insert_Proseq = uni_instance_gen(Insert_Heat,realsitu.Num_process, low=40, high=50,Cct=new_lianzhutime)
@@ -504,14 +512,24 @@ def ssd_main():
     newsolution = Solution(realsitu.New_Num_heat, realsitu.Num_process, realsitu.Mchslist, realsitu.Protime, opIDsOnMchs,
                            mchsStartTimes, mchsEndTimes, opIDsOn_para)
 
-    # print('mchsStartTimes/n', mchsStartTimes)
-    # print('mchsEndTimes/n', mchsEndTimes)
-    # print('opIDsOn_para/n', opIDsOn_para)
-    print('opIDsOnMchs:', opIDsOnMchs)
+    print("newSitu", newSitu.New_Num_heat,newSitu.New_Pouridseqs)
+    print('mchsStartTimes\n', mchsStartTimes)
+    print('mchsEndTimes\n', mchsEndTimes)
+    print('opIDsOn_para\n', opIDsOn_para)
+    print('opIDsOnMchs:\n', opIDsOnMchs)
     # mchsStartTimes[0][0]  = 0
-    print('mchsStartTimes/n', mchsStartTimes)
+    # print('mchsStartTimes\n', mchsStartTimes)
+
+    with open('datafile/realsitu.pkl', 'wb') as file:
+        pickle.dump(realsitu, file)
+    with open('datafile/oldsolution.pkl', 'wb') as file:
+        pickle.dump(oldsolution_1st, file)
+    with open('datafile/newSitu.pkl', 'wb') as file:
+        pickle.dump(newSitu, file)
+    with open('datafile/newsolution.pkl', 'wb') as file:
+        pickle.dump(newsolution, file)
 
 
 
 if __name__ == '__main__':
-    ssd_main()
+    ds_main()

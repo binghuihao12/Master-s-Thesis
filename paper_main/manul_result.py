@@ -1,0 +1,158 @@
+# -*- codeing = utf-8 -*-     #设置编码为utf-8 打印输出中文时不会出乱码
+# @Time : 2024/5/3 20:52     #创建的日期 和 时间
+# @Author : LBR             #作者名
+# @File : manul_result.py          #文件名
+# @Software : PyCharm #使用的软件
+# @objective :得到动态调度结果后，通过人工确定最后的工作方案
+import copy
+import pickle
+
+import numpy as np
+
+import plotgant
+from Params import configs
+from permissibleLS import permissibleLeftShift
+
+
+# 输入：动态决策得到结果，静态调度结果,realsituation,newsitu,oldsolution,newsolution
+# 输出：人工处理后得到的结果     finalsolution
+
+class Solution:
+    def __init__(self,n_j,n_m,n_p,Ptij,opIDsOnMchs,mchsStartTimes,mchsEndTimes,opIDsOn_para):
+        self.n_j = n_j
+        self.n_m = n_m
+        self.n_p = n_p
+        self.Ptij = Ptij
+        self.opIDsOnMchs = opIDsOnMchs
+        self.mchsStartTimes = mchsStartTimes
+        self.mchsEndTimes = mchsEndTimes
+        self.opIDsOn_para = opIDsOn_para
+
+def manuldeal(realsitu,oldsolution,newSitu,newsolution):
+    pass
+    # return manul_result
+
+
+if __name__ == '__main__':
+
+    with open('datafile/realsitu.pkl', 'rb') as file:
+        realsitu = pickle.load(file)
+    with open('datafile/oldsolution.pkl', 'rb') as file:
+        oldsolution = pickle.load(file)
+    with open('datafile/newSitu.pkl', 'rb') as file:
+        newSitu = pickle.load(file)
+    with open('datafile/newsolution.pkl', 'rb') as file:
+        newsolution = pickle.load(file)
+
+    print(oldsolution.opIDsOnMchs)
+    print(newsolution.opIDsOnMchs)
+
+    # 提取静态调度各炉次的开浇时间
+    stsCct_StartT = []
+    stsCct_EndT = []
+    stsCct_Mchids = []
+    for i in range(newSitu.Num_heat):       #遍历各个工件，找到每个工件倒数第二个，也就是连铸前一阶段的结束时间
+        tempopids = (i+1) * newSitu.Num_process - 1     #或者   i* newSitu.Num_process + （Num_process - 2）
+        rowindexs,colindexs = np.where(oldsolution.opIDsOnMchs == tempopids)
+        rowindex, colindex= rowindexs[0],colindexs[0]
+        tempBeforeCct = oldsolution.mchsStartTimes[rowindex][colindex]
+        stsCct_StartT.append(tempBeforeCct)
+        stsCct_EndT.append(oldsolution.mchsEndTimes[rowindex][colindex])
+        stsCct_Mchids.append(oldsolution.opIDsOn_para[rowindex][colindex])
+    print("静态调度各炉次连铸的开始时间",stsCct_StartT)
+    print("静态调度各炉次连铸的并行机id", stsCct_Mchids)
+
+    #连铸前的调度都别动
+    beforeCct = []
+    for i in range(newSitu.New_Num_heat):       #遍历各个工件，找到每个工件倒数第二个，也就是连铸前一阶段的结束时间
+        tempopids = (i+1) * newSitu.Num_process - 2     #或者   i* newSitu.Num_process + （Num_process - 2）
+        rowindexs,colindexs = np.where(newsolution.opIDsOnMchs==tempopids)
+        rowindex, colindex = rowindexs[0], colindexs[0]
+        tempBeforeCct = newsolution.mchsEndTimes[rowindex][colindex]
+        beforeCct.append(tempBeforeCct)
+    print("各炉次连铸前的结束时间",beforeCct)
+    print("浇次情况：",newSitu.Pouridseqs,newSitu.New_Pouridseqs)
+
+    # 确定各炉次的动作id
+    opIds_Cct = [((i+1)*newSitu.Num_process-1) for i in range(newSitu.New_Num_heat)]
+    opIds_para_Cct = [-max(configs.n_p)] * newSitu.New_Num_heat
+    dyCct_StartT = [-configs.high] * newSitu.New_Num_heat
+    dyCct_EndT = [0]* newSitu.New_Num_heat
+
+    # 设定原炉次的连铸机器id为静态连铸机id
+    opIds_para_Cct[0:newSitu.Num_heat] = stsCct_Mchids
+
+    delaytime_pour= [0] * newSitu.Num_pour       #原浇次的延迟时间
+    #对于每个浇次分别计算，分别判断浇次中炉次就绪最晚时间，和连铸机的最晚就绪时间
+    for i in range(newSitu.Num_pour):       #对于原浇次
+        jobreadytime_pour = []
+        old_startCct_pour = []
+        for heatId in newSitu.Pouridseqs[i]:
+            jobreadytime_heat = beforeCct[heatId]       #记录每个炉次的就绪时间,int
+            jobreadytime_pour.append(jobreadytime_heat)     #记录当前浇次的就绪时间
+            old_startCct_heat = stsCct_StartT[heatId]       #记录原方案的开始时间
+            old_startCct_pour.append(old_startCct_heat)     #记录浇次原开始时间
+        time_interval = (np.array(jobreadytime_pour)  - np.array(old_startCct_pour)).tolist()
+        delaytime_pour[i] = max(time_interval)       #令当前浇次的延长时间为所有炉次的就绪时间
+        # 如果当前浇次是连铸机上第一个浇次，那么浇次开始的延迟时间就是自己的延迟时间，
+        # 如果非第一浇次，那么浇次的延迟时间要累计前面浇次的延长时间
+
+    print(delaytime_pour)
+    sumdelaytime_pour = [0] * newSitu.Num_pour  # 累计延迟时间--真实的延迟时间
+    Mchids_Cc_set = list(set(newSitu.Mchids_Cc))
+    for item in Mchids_Cc_set:
+        indices = [index for index, value in enumerate(newSitu.Mchids_Cc) if value == item]  # 列出当前item的所有索引
+        sub_delayt = [delaytime_pour[index] for index in indices]  # 找到对应索引的延迟时间
+        cumulative_delaylist = [sum(sub_delayt[:i + 1]) for i in range(len(sub_delayt))]  # 累计延迟时间
+        for i, j in enumerate(indices):
+            sumdelaytime_pour[j] = cumulative_delaylist[i]
+
+    print(sumdelaytime_pour)
+    # 修改当前浇次开始时间
+    for i in range(newSitu.Num_pour):
+        for heatId in newSitu.Pouridseqs[i]:
+            dyCct_StartT[heatId] = stsCct_StartT[heatId] + sumdelaytime_pour[i]
+            dyCct_EndT[heatId] = stsCct_EndT[heatId] + sumdelaytime_pour[i]
+
+    print("-----------------------")
+    print(dyCct_StartT)
+    print(dyCct_EndT)
+    print(opIds_para_Cct)
+    print(opIds_Cct)
+    print("-----------------------")
+
+    mchsStartTimes = copy.deepcopy(newsolution.mchsStartTimes)
+    mchsEndTimes = copy.deepcopy(newsolution.mchsEndTimes)
+    opIDsOnMchs = copy.deepcopy(newsolution.opIDsOnMchs)
+    opIDsOn_para = copy.deepcopy(newsolution.opIDsOn_para)
+    mchsStartTimes[-1:] = dyCct_StartT
+    opIDsOnMchs[-1:] = opIds_Cct
+    opIDsOn_para[-1:] = opIds_para_Cct
+
+    # 到此处，原浇次的延迟已经解决，计算插入炉次的就绪时间，计算连铸机的就绪时间，记录炉次的连铸时间
+    for a in opIds_Cct[newSitu.Num_heat:newSitu.New_Num_heat]:
+        startTime_a, flag = permissibleLeftShift(a=a, durMat=newSitu.New_Protime, mchMat=newSitu.New_Proseq,
+                                             mchsStartTimes=mchsStartTimes, opIDsOnMchs=opIDsOnMchs,
+                                             opIDsOn_para=opIDsOn_para, n_p=newSitu.Mchslist[-1])
+        print(startTime_a,flag)
+
+    # 此时插入炉次的开始时间已确定,计算结束时间
+    dyCct_StartT = mchsStartTimes[-1:][0].tolist()
+    for heatId in list(range(newSitu.Num_heat,newSitu.New_Num_heat)):
+        a = newSitu.New_Cct[heatId]
+        dyCct_EndT[heatId] = dyCct_StartT[heatId] + newSitu.New_Cct[heatId]
+    mchsEndTimes[-1:] = dyCct_EndT
+
+    print("--------打印最终的决策结果---------------")
+    print(mchsStartTimes)
+    print(mchsEndTimes)
+    print(opIDsOnMchs)
+    print(opIDsOn_para)
+    print("---------画图--------------")
+
+    plotgant.figdata4SP(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para, newSitu.New_Num_heat,
+                        newSitu.Num_process, newSitu.Mchslist)
+
+
+
+

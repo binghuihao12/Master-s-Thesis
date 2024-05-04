@@ -3,18 +3,20 @@
 # @Author : LBR             #作者名
 # @File : sss_Main.py          #文件名
 # @Software : PyCharm #使用的软件
-# @objective : 多浇次静态炼钢调度
+# @objective : 单浇次静态炼钢调度
 import copy
 
 import numpy as np
 import torch
+
 from PPO_jssp_multiInstances import PPO, Memory
 from Params import configs
 from agent_utils import select_action
 from mb_agg import g_pool_cal
 from paper_main import plotgant
-from paper_main.Situation import Situation
 from permissibleLS import permissibleLeftShift
+from paper_main.Situation import Situation
+
 from JSSP_Env import SJSSP
 import time
 
@@ -60,42 +62,13 @@ def fakeData(situation):
     for pourIds in situation.Pouridseqs:      #对于每个浇次
         temptime = []
         temp = 0
-        for heatIds in pourIds:   #对于某浇次的炉次
-            temp += situation.Protime[heatIds][0]       #连铸时间累计
+        for heatIds in pourIds:  # 对于某浇次的炉次
+            temp += situation.Protime[heatIds][0]  # 连铸时间累计
             temptime.append(temp)
         temptime.reverse()
-        for index,heatIds in enumerate(pourIds):
+        for index, heatIds in enumerate(pourIds):
             situation.Protime[heatIds][0] = temptime[index]
 
-    for Mchid_index, Mchid_Cc in enumerate(situation.Mchids_Cc):        #对于浇次对应的连铸机---等同于遍历连铸机
-        if Mchid_index == situation.Mchids_Cc.index(Mchid_Cc):       #如果当前连铸机id的index==该id第一次出现在Mchidslist里的index，则对该连铸机上的浇次做时间处理
-            indices = [index for index, item in enumerate(situation.Mchids_Cc) if item == Mchid_Cc]     #对于某个连铸机，在其上浇铸的浇次index集合
-            list_accMchcc_PourList = []
-            endT_accPourList = []
-            Num_accMch_Pour = len(indices)
-            startT_Cc = [0] * len(indices)
-            for item in indices:
-                list_accMchcc_PourList = situation.Pouridseqs[item]        #某连铸机上对应的多个浇次的炉次集合
-                rowi = list_accMchcc_PourList[0]
-                endT_accPourList.append(situation.Protime[rowi][0])       #各个浇次连铸结束时间
-
-            pour_interval = 10
-            # 利用各浇次的结束时间设定下一浇次的开始时间
-            del endT_accPourList[0]
-            # 在未加最后一个浇次开始时间时加上浇次间隔
-            endT_accPourList = [item+pour_interval for item in endT_accPourList]
-            endT_accPourList.append(0)
-            endT_accPourList.reverse()
-            endT_accPourList = [sum(endT_accPourList[:i+1]) for i in range(len(endT_accPourList))]
-            endT_accPourList.reverse()
-
-            # 赋给本连铸机上各浇次的开始时间
-            startT_Cc = endT_accPourList
-
-            for i in range(len(indices)):           #对于在某台连铸机上进行连铸的不同浇次，加一个起始时间，越早开始的浇次，起始时间越长
-                for j in situation.Pouridseqs[indices[i]]:
-                    situation.Protime[j][0] += startT_Cc[i]      # 取出浇次对应的炉次开始时间，把每炉次的连铸加工时间+startT
-                situation.startTs_Cc[indices[i]] = startT_Cc[i]
     # # 把反转后的第一列加工时间，也就是正序最后一阶段，连铸阶段的加工时间改为连铸时间
     # for i in range(len(Protime)):
     #     temptime = 0
@@ -106,8 +79,12 @@ def fakeData(situation):
     #     # during[len(during)-1-i][0] = 10*i      #设置每一行的第一列全为10---代表每个工件的第一道工序-连铸的就绪时间
     #     # 不同时间代表该工序后的开始顺序，也就是连铸顺序
 
+
+
     print("Protime:",Protime)
+
     print("fake:",situation.Protime,situation.Mchslist)
+
     return situation
 
 
@@ -157,7 +134,7 @@ def steelSP():
     # ppo.policy.load_state_dict(torch.load(
     #     '...MyNetwork/{}.pth'.format(str(configs.n_j) + '_' + str(configs.n_m) + '_' + str(configs.low) + '_' + str(configs.high)),
     #     map_location=device))
-    str = "D:/Lbr/Project/torchPRG/L2D-main/MyNetwork/20_6_40_45.pth"
+    str = "../MyNetwork/10_5_40_45.pth"
     ppo.policy.load_state_dict(torch.load(str,map_location=device))
 
     # n_j = 10
@@ -169,8 +146,6 @@ def steelSP():
 
     # low = 40
     # high = 50
-
-
     SEED = 10
     np.random.seed(SEED)
 
@@ -198,11 +173,10 @@ def steelSP():
 
     Pouridseqs = [[i for i in range(configs.n_j)]]        #单浇次,但这个变量是[[],[]]形式
 
-    Pouridseqs = [[0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19]]          #两个浇次，在不同连铸机上
-
     # Pouridseqs =[[0,1,2,3,4],[5,6,7,8,9]]
     # 真实工况
-    Mchids_Cc = [0,1,0,1]           #浇次数目
+    Mchids_Cc = [0,1]           #浇次数目
+    configs.n_p = [2] * configs.n_m
     realsitu = Situation(configs.n_j,configs.n_m,configs.n_p,Protime,Proseq,Cct,Pouridseqs,Mchids_Cc,low=configs.low, high=configs.high)
 
 
@@ -290,6 +264,7 @@ def steelSP():
             break
     t2 = time.time()
     print("time_RL:",t2 - t1)
+    # print("flags:",env.flags)
 
     durAlongMchs = np.take(fakesitu.Protime, opIDsOnMchs)
     mchsEndTimes = mchsStartTimes + durAlongMchs
@@ -307,7 +282,7 @@ def steelSP():
     realsol(mchsStartTimes, mchsEndTimes, opIDsOnMchs, fakesitu)
 
     # 以下是决策结果经过正排序后
-    plotgant.figdata4Steel(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para, fakesitu.Num_heat, fakesitu.Num_process, fakesitu.Mchslist, fakesitu)
+    plotgant.figdata4Steel(opIDsOnMchs,mchsStartTimes,mchsEndTimes,opIDsOn_para,fakesitu.Num_heat,fakesitu.Num_process,fakesitu.Mchslist,fakesitu)
 
 
 if __name__ == '__main__':

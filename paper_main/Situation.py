@@ -56,8 +56,11 @@ class Situation:
         self.New_Proseq = np.concatenate((self.Proseq, Insert_Proseq), axis=0)            #加工阶段顺序
         self.New_Cct = self.New_Protime[:,-1]                   #新连铸时间
 
+        # 此处是数学建模使用
         if Insert_pour == 0:    #如果不是插入新浇次，则把插入浇次放在最短浇次里，如果长度一致，放在第一个最短浇次里
-            index = self.Pournumseqs.index(min(self.Pournumseqs))
+            # indices = [index for index, value in enumerate(self.Pournumseqs) if value == min(self.Pournumseqs)]
+            # index= indices[-1]                                        #如果长度一致，放在最后一个最短浇次里
+            index = self.Pournumseqs.index(min(self.Pournumseqs))       #如果长度一致，放在第一个最短浇次里
             self.Pouridseqs[index] = self.Pouridseqs[index]+ Insert_Pouridseqs      #拼接浇次的情况
             self.New_Pouridseqs = self.Pouridseqs                    #拼接浇次赋给新浇次
         else:
