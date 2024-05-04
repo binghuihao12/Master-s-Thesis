@@ -6,6 +6,8 @@
 # @objective : 工况类Situation,加工时间参数生成
 import copy
 import pickle
+from datetime import datetime
+
 import numpy as np
 
 #输入参数：工况类
@@ -83,9 +85,10 @@ class Situation:
                 PourMchid_accHeatis = self.Mchids_Cc[index]     #该浇次对应的连铸机id
         return PourMchid_accHeatis
 
-    def save(self):
+    def save(self,Num_heat,Num_process):
         # 将对象保存到pkl文件
-        str = "./genfile/situ_{}_{}.pkl".format(self.Num_heat,self.Num_process)
+        formatted_time = datetime.now().strftime("%d_%H_%M")
+        str = "../genfile/situ_{}_{}_{}.pkl".format(Num_heat,Num_process,formatted_time)
         with open(str, 'wb') as file:
             pickle.dump(self, file)
 
@@ -96,4 +99,10 @@ class Situation:
             situation = pickle.load(file)
         return situation
 
+    def addSolution(self,opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para):
+        self.opIDsOnMchs = opIDsOnMchs
+        self.mchsStartTimes = mchsStartTimes
+        self.mchsEndTimes = mchsEndTimes
+        self.opIDsOn_para = opIDsOn_para
+        self.Cmax = mchsEndTimes.max()
 

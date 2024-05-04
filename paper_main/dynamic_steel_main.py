@@ -19,6 +19,7 @@ from mb_agg import g_pool_cal
 from paper_main.Situation import Situation
 
 from paper_main import plotgant
+from paper_main.manul_result import manuldeal
 from permissibleLS import permissibleLeftShift
 
 device = torch.device(configs.device)
@@ -417,16 +418,19 @@ def ds_main():      #dynamic_steel_main
     # 返回的是机器号，开始时间、结束时间、并行机器号
     opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para = steelSP(fakesitu)
 
-    print("realsitu",realsitu)
+    # print("realsitu",realsitu)
 
-    print('mchsStartTimes\n', mchsStartTimes)
-    print('mchsEndTimes\n', mchsEndTimes)
-    print('opIDsOn_para\n', opIDsOn_para)
-    print('opIDsOnMchs:\n', opIDsOnMchs)
-
-
+    # print('mchsStartTimes\n', mchsStartTimes)
+    # print('mchsEndTimes\n', mchsEndTimes)
+    # print('opIDsOn_para\n', opIDsOn_para)
+    # print('opIDsOnMchs:\n', opIDsOnMchs)
     oldsolution = Solution(fakesitu.Num_heat,fakesitu.Num_process,fakesitu.Mchslist,fakesitu.Protime,opIDsOnMchs,mchsStartTimes,mchsEndTimes,opIDsOn_para)
     oldsolution_1st = copy.deepcopy(oldsolution)        #炼钢调度初始情况
+
+    # 添加解决方案
+    realsitu.addSolution(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para)
+    # 保存当前情况
+    realsitu.save(realsitu.Num_heat,realsitu.Num_process)
 
     # 假设干扰时间为150
     InsertT =120
@@ -435,8 +439,9 @@ def ds_main():      #dynamic_steel_main
     new_lianzhutime = [20] * Insert_Heat
     Insert_pour = 1
     Insert_Pouridseqs = [i+realsitu.Num_heat for i in range(Insert_Heat)]
-    Insert_Protime,Insert_Proseq = uni_instance_gen(Insert_Heat,realsitu.Num_process, low=40, high=50,Cct=new_lianzhutime)
+    Insert_Protime,Insert_Proseq = uni_instance_gen(Insert_Heat,realsitu.Num_process, low=35, high=40,Cct=new_lianzhutime)
     newSitu = realsitu.addOrder(Insert_Heat,InsertT,Insert_Protime,Insert_Proseq,Insert_pour,Insert_Pouridseqs)
+
 
     # # 拼接连铸时间
     # all_lianzhutime = np.concatenate((lianzhutime, new_lianzhutime), axis=0)
@@ -507,29 +512,36 @@ def ds_main():      #dynamic_steel_main
 
     # print("此时修正了时间")
 
-    plotgant.figdata4SP(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para,newSitu.New_Num_heat, newSitu.Num_process, newSitu.Mchslist)
+    # plotgant.figdata4SP(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para,newSitu.New_Num_heat, newSitu.Num_process, newSitu.Mchslist)
 
     newsolution = Solution(realsitu.New_Num_heat, realsitu.Num_process, realsitu.Mchslist, realsitu.Protime, opIDsOnMchs,
                            mchsStartTimes, mchsEndTimes, opIDsOn_para)
 
-    print("newSitu", newSitu.New_Num_heat,newSitu.New_Pouridseqs)
-    print('mchsStartTimes\n', mchsStartTimes)
-    print('mchsEndTimes\n', mchsEndTimes)
-    print('opIDsOn_para\n', opIDsOn_para)
-    print('opIDsOnMchs:\n', opIDsOnMchs)
+    # print("newSitu", newSitu.New_Num_heat,newSitu.New_Pouridseqs)
+    # print('mchsStartTimes\n', mchsStartTimes)
+    # print('mchsEndTimes\n', mchsEndTimes)
+    # print('opIDsOn_para\n', opIDsOn_para)
+    # print('opIDsOnMchs:\n', opIDsOnMchs)
     # mchsStartTimes[0][0]  = 0
     # print('mchsStartTimes\n', mchsStartTimes)
 
-    with open('datafile/realsitu.pkl', 'wb') as file:
-        pickle.dump(realsitu, file)
-    with open('datafile/oldsolution.pkl', 'wb') as file:
-        pickle.dump(oldsolution_1st, file)
-    with open('datafile/newSitu.pkl', 'wb') as file:
-        pickle.dump(newSitu, file)
-    with open('datafile/newsolution.pkl', 'wb') as file:
-        pickle.dump(newsolution, file)
+    # with open('datafile/realsitu.pkl', 'wb') as file:
+    #     pickle.dump(realsitu, file)
+    # with open('datafile/oldsolution.pkl', 'wb') as file:
+    #     pickle.dump(oldsolution_1st, file)
+    # with open('datafile/newSitu.pkl', 'wb') as file:
+    #     pickle.dump(newSitu, file)
+    # with open('datafile/newsolution.pkl', 'wb') as file:
+    #     pickle.dump(newsolution, file)
 
+    opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para = manuldeal(realsitu, oldsolution, newSitu, newsolution)
+    final_solution = Solution(realsitu.New_Num_heat, realsitu.Num_process, realsitu.Mchslist, realsitu.New_Protime,
+                           opIDsOnMchs,mchsStartTimes, mchsEndTimes, opIDsOn_para)
 
+    # 添加解决方案
+    newSitu.addSolution(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para)
+    # 保存当前情况
+    newSitu.save(newSitu.New_Num_heat,newSitu.Num_process)
 
 if __name__ == '__main__':
     ds_main()

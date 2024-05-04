@@ -29,71 +29,53 @@ class Solution:
         self.opIDsOn_para = opIDsOn_para
 
 def manuldeal(realsitu,oldsolution,newSitu,newsolution):
-    pass
-    # return manul_result
-
-
-if __name__ == '__main__':
-
-    with open('datafile/realsitu.pkl', 'rb') as file:
-        realsitu = pickle.load(file)
-    with open('datafile/oldsolution.pkl', 'rb') as file:
-        oldsolution = pickle.load(file)
-    with open('datafile/newSitu.pkl', 'rb') as file:
-        newSitu = pickle.load(file)
-    with open('datafile/newsolution.pkl', 'rb') as file:
-        newsolution = pickle.load(file)
-
-    print(oldsolution.opIDsOnMchs)
-    print(newsolution.opIDsOnMchs)
-
     # 提取静态调度各炉次的开浇时间
     stsCct_StartT = []
     stsCct_EndT = []
     stsCct_Mchids = []
-    for i in range(newSitu.Num_heat):       #遍历各个工件，找到每个工件倒数第二个，也就是连铸前一阶段的结束时间
-        tempopids = (i+1) * newSitu.Num_process - 1     #或者   i* newSitu.Num_process + （Num_process - 2）
-        rowindexs,colindexs = np.where(oldsolution.opIDsOnMchs == tempopids)
-        rowindex, colindex= rowindexs[0],colindexs[0]
+    for i in range(newSitu.Num_heat):  # 遍历各个工件，找到每个工件倒数第二个，也就是连铸前一阶段的结束时间
+        tempopids = (i + 1) * newSitu.Num_process - 1  # 或者   i* newSitu.Num_process + （Num_process - 2）
+        rowindexs, colindexs = np.where(oldsolution.opIDsOnMchs == tempopids)
+        rowindex, colindex = rowindexs[0], colindexs[0]
         tempBeforeCct = oldsolution.mchsStartTimes[rowindex][colindex]
         stsCct_StartT.append(tempBeforeCct)
         stsCct_EndT.append(oldsolution.mchsEndTimes[rowindex][colindex])
         stsCct_Mchids.append(oldsolution.opIDsOn_para[rowindex][colindex])
-    print("静态调度各炉次连铸的开始时间",stsCct_StartT)
+    print("静态调度各炉次连铸的开始时间", stsCct_StartT)
     print("静态调度各炉次连铸的并行机id", stsCct_Mchids)
 
-    #连铸前的调度都别动
+    # 连铸前的调度都别动
     beforeCct = []
-    for i in range(newSitu.New_Num_heat):       #遍历各个工件，找到每个工件倒数第二个，也就是连铸前一阶段的结束时间
-        tempopids = (i+1) * newSitu.Num_process - 2     #或者   i* newSitu.Num_process + （Num_process - 2）
-        rowindexs,colindexs = np.where(newsolution.opIDsOnMchs==tempopids)
+    for i in range(newSitu.New_Num_heat):  # 遍历各个工件，找到每个工件倒数第二个，也就是连铸前一阶段的结束时间
+        tempopids = (i + 1) * newSitu.Num_process - 2  # 或者   i* newSitu.Num_process + （Num_process - 2）
+        rowindexs, colindexs = np.where(newsolution.opIDsOnMchs == tempopids)
         rowindex, colindex = rowindexs[0], colindexs[0]
         tempBeforeCct = newsolution.mchsEndTimes[rowindex][colindex]
         beforeCct.append(tempBeforeCct)
-    print("各炉次连铸前的结束时间",beforeCct)
-    print("浇次情况：",newSitu.Pouridseqs,newSitu.New_Pouridseqs)
+    print("各炉次连铸前的结束时间", beforeCct)
+    print("浇次情况：", newSitu.Pouridseqs, newSitu.New_Pouridseqs)
 
     # 确定各炉次的动作id
-    opIds_Cct = [((i+1)*newSitu.Num_process-1) for i in range(newSitu.New_Num_heat)]
+    opIds_Cct = [((i + 1) * newSitu.Num_process - 1) for i in range(newSitu.New_Num_heat)]
     opIds_para_Cct = [-max(configs.n_p)] * newSitu.New_Num_heat
     dyCct_StartT = [-configs.high] * newSitu.New_Num_heat
-    dyCct_EndT = [0]* newSitu.New_Num_heat
+    dyCct_EndT = [0] * newSitu.New_Num_heat
 
     # 设定原炉次的连铸机器id为静态连铸机id
     opIds_para_Cct[0:newSitu.Num_heat] = stsCct_Mchids
 
-    delaytime_pour= [0] * newSitu.Num_pour       #原浇次的延迟时间
-    #对于每个浇次分别计算，分别判断浇次中炉次就绪最晚时间，和连铸机的最晚就绪时间
-    for i in range(newSitu.Num_pour):       #对于原浇次
+    delaytime_pour = [0] * newSitu.Num_pour  # 原浇次的延迟时间
+    # 对于每个浇次分别计算，分别判断浇次中炉次就绪最晚时间，和连铸机的最晚就绪时间
+    for i in range(newSitu.Num_pour):  # 对于原浇次
         jobreadytime_pour = []
         old_startCct_pour = []
         for heatId in newSitu.Pouridseqs[i]:
-            jobreadytime_heat = beforeCct[heatId]       #记录每个炉次的就绪时间,int
-            jobreadytime_pour.append(jobreadytime_heat)     #记录当前浇次的就绪时间
-            old_startCct_heat = stsCct_StartT[heatId]       #记录原方案的开始时间
-            old_startCct_pour.append(old_startCct_heat)     #记录浇次原开始时间
-        time_interval = (np.array(jobreadytime_pour)  - np.array(old_startCct_pour)).tolist()
-        delaytime_pour[i] = max(time_interval)       #令当前浇次的延长时间为所有炉次的就绪时间
+            jobreadytime_heat = beforeCct[heatId]  # 记录每个炉次的就绪时间,int
+            jobreadytime_pour.append(jobreadytime_heat)  # 记录当前浇次的就绪时间
+            old_startCct_heat = stsCct_StartT[heatId]  # 记录原方案的开始时间
+            old_startCct_pour.append(old_startCct_heat)  # 记录浇次原开始时间
+        time_interval = (np.array(jobreadytime_pour) - np.array(old_startCct_pour)).tolist()
+        delaytime_pour[i] = max(time_interval)  # 令当前浇次的延长时间为所有炉次的就绪时间
         # 如果当前浇次是连铸机上第一个浇次，那么浇次开始的延迟时间就是自己的延迟时间，
         # 如果非第一浇次，那么浇次的延迟时间要累计前面浇次的延长时间
 
@@ -132,13 +114,13 @@ if __name__ == '__main__':
     # 到此处，原浇次的延迟已经解决，计算插入炉次的就绪时间，计算连铸机的就绪时间，记录炉次的连铸时间
     for a in opIds_Cct[newSitu.Num_heat:newSitu.New_Num_heat]:
         startTime_a, flag = permissibleLeftShift(a=a, durMat=newSitu.New_Protime, mchMat=newSitu.New_Proseq,
-                                             mchsStartTimes=mchsStartTimes, opIDsOnMchs=opIDsOnMchs,
-                                             opIDsOn_para=opIDsOn_para, n_p=newSitu.Mchslist[-1])
-        print(startTime_a,flag)
+                                                 mchsStartTimes=mchsStartTimes, opIDsOnMchs=opIDsOnMchs,
+                                                 opIDsOn_para=opIDsOn_para, n_p=newSitu.Mchslist[-1])
+        print(startTime_a, flag)
 
     # 此时插入炉次的开始时间已确定,计算结束时间
     dyCct_StartT = mchsStartTimes[-1:][0].tolist()
-    for heatId in list(range(newSitu.Num_heat,newSitu.New_Num_heat)):
+    for heatId in list(range(newSitu.Num_heat, newSitu.New_Num_heat)):
         a = newSitu.New_Cct[heatId]
         dyCct_EndT[heatId] = dyCct_StartT[heatId] + newSitu.New_Cct[heatId]
     mchsEndTimes[-1:] = dyCct_EndT
@@ -152,6 +134,23 @@ if __name__ == '__main__':
 
     plotgant.figdata4SP(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para, newSitu.New_Num_heat,
                         newSitu.Num_process, newSitu.Mchslist)
+    # return manul_result
+    return opIDsOnMchs,mchsStartTimes,mchsEndTimes,opIDsOn_para
+
+if __name__ == '__main__':
+
+    with open('datafile/realsitu.pkl', 'rb') as file:
+        realsitu = pickle.load(file)
+    with open('datafile/oldsolution.pkl', 'rb') as file:
+        oldsolution = pickle.load(file)
+    with open('datafile/newSitu.pkl', 'rb') as file:
+        newSitu = pickle.load(file)
+    with open('datafile/newsolution.pkl', 'rb') as file:
+        newsolution = pickle.load(file)
+
+    opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para = manuldeal(realsitu,oldsolution,newSitu,newsolution)
+
+
 
 
 

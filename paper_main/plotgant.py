@@ -10,7 +10,7 @@ import numpy as np
 # 在permissible_S中最后一部分应用此方法
 import pandas as pd
 
-save= False
+save= True
 show = True
 
 # 给出task机器顺序，starttime某工序开始时间，finialtime某工序结束时间，resource工件并行机器id，画出甘特图
@@ -47,7 +47,8 @@ def plotgant(task, start, finish, resource):
     num_jobs = max(Resource) + 1  # 计算炉次数为标签最大数+1
     num_process = (Resource == 0).sum()  # 计算阶段数，为某炉次加工的总次数
     if save:
-        pdffilename = './genfile/siglesolfig_stastic_{}_{}.pdf'.format(num_jobs, num_process)
+        formatted_time = datetime.now().strftime("%d_%H_%M")
+        pdffilename = '../genfile/sol_{}_{}_{}.pdf'.format(num_jobs, num_process,formatted_time)
         fig.write_image(pdffilename)
         # pngfilename = './genfile/solfig_stastic_{}_{}.png'.format(num_jobs, num_process)
         # plt.savefig('./Genfile/{}{}'.format('message-passing_time', save_file_type))
@@ -57,6 +58,7 @@ def plotgant(task, start, finish, resource):
         # pix.save(pngfilename)
     if show:
         fig.show()
+
 
 # 当前函数输入为直接决策出来的 工序id，对应工序id的开始和结束时间，对应工序的并行机器id,
 # 混合流水车间调度决策结果，当前连铸阶段及其数目为虚拟数目
