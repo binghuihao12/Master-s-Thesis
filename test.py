@@ -4,6 +4,8 @@
 # @File : test.py          #文件名
 # @Software : PyCharm #使用的软件
 # @objective :
+import numpy as np
+
 
 class A:
     def __init__(self,value):
@@ -36,20 +38,21 @@ if __name__ == '__main__':
     # b = [1,2,3]
     # c = a[b][0]
     # print(c)
-
-    Mchids_Cc = [0,1,0,1,2,3,1]
-    delayt = [10, 15, 20, 12, 13, 18, 10]
-    Mchids_Cc_set = list(set(Mchids_Cc))     #去重
-    # delay = [10, 15, 30, 27, 13, 18, 37]
-    sum_dalay = [0] * len(Mchids_Cc)
-
-    for item in Mchids_Cc_set:
-        indices = [index for index, value in enumerate(Mchids_Cc) if value == item]     # 列出当前item的所有索引
-        sub_delayt= [delayt[index] for index in indices]                                # 找到对应索引的延迟时间
-        cumulative_delaylist = [sum(sub_delayt[:i + 1]) for i in range(len(sub_delayt))]     # 累计延迟时间
-        for i,j in enumerate(indices):
-            sum_dalay[j] = cumulative_delaylist[i]
-
-    print(sum_dalay)
-    print(Mchids_Cc)
-    print(delayt)
+    #
+    # Mchids_Cc = [0,1,0,1,2,3,1]
+    # delayt = [10, 15, 20, 12, 13, 18, 10]
+    # Mchids_Cc_set = list(set(Mchids_Cc))     #去重
+    # # delay = [10, 15, 30, 27, 13, 18, 37]
+    # sum_dalay = [0] * len(Mchids_Cc)
+    #
+    # for item in Mchids_Cc_set:
+    #     indices = [index for index, value in enumerate(Mchids_Cc) if value == item]     # 列出当前item的所有索引
+    #     sub_delayt= [delayt[index] for index in indices]                                # 找到对应索引的延迟时间
+    #     cumulative_delaylist = [sum(sub_delayt[:i + 1]) for i in range(len(sub_delayt))]     # 累计延迟时间
+    #     for i,j in enumerate(indices):
+    #         sum_dalay[j] = cumulative_delaylist[i]
+    #
+    # print(sum_dalay)
+    # print(Mchids_Cc)
+    # print(delayt)
+    print(np.where([-4,-4,-4]==-4))

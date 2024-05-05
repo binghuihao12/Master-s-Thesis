@@ -404,9 +404,9 @@ def ds_main():      #dynamic_steel_main
     Cct = [20] * configs.n_j
     Protime, Proseq = uni_instance_gen(n_j=configs.n_j, n_m=configs.n_m, low=configs.low, high=configs.high,
                                        Cct=Cct)  # 此处随机生成对应的duringtime，如果修改为炼钢，那么需要在手动对第一列时间进行修改
-    Pouridseqs = [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9]] #,[10, 11, 12, 13, 14],[15, 16, 17, 18, 19]]  # 两个浇次，在不同连铸机上
+    Pouridseqs = [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9],[10, 11, 12, 13, 14],[15, 16, 17, 18, 19]]  # 两个浇次，在不同连铸机上
 
-    Mchids_Cc = [0, 1]  #, 0, 1]  # 浇次数目
+    Mchids_Cc = [0, 1, 0, 1]  # 浇次数目
     realsitu = Situation(configs.n_j, configs.n_m, configs.n_p, Protime, Proseq, Cct, Pouridseqs, Mchids_Cc,
                          low=configs.low, high=configs.high)
 
@@ -433,9 +433,9 @@ def ds_main():      #dynamic_steel_main
     realsitu.save(realsitu.Num_heat,realsitu.Num_process)
 
     # 假设干扰时间为150
-    InsertT =120
+    InsertT = 60
     # 新订单情况
-    Insert_Heat = 2
+    Insert_Heat = 3
     new_lianzhutime = [20] * Insert_Heat
     Insert_pour = 1
     Insert_Pouridseqs = [i+realsitu.Num_heat for i in range(Insert_Heat)]
@@ -512,7 +512,7 @@ def ds_main():      #dynamic_steel_main
 
     # print("此时修正了时间")
 
-    # plotgant.figdata4SP(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para,newSitu.New_Num_heat, newSitu.Num_process, newSitu.Mchslist)
+    plotgant.figdata4SP(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para,newSitu.New_Num_heat, newSitu.Num_process, newSitu.Mchslist)
 
     newsolution = Solution(realsitu.New_Num_heat, realsitu.Num_process, realsitu.Mchslist, realsitu.Protime, opIDsOnMchs,
                            mchsStartTimes, mchsEndTimes, opIDsOn_para)
