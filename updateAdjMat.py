@@ -22,6 +22,6 @@ if __name__ == '__main__':
                             [25, 20, 9, 15, -6, -6],
                             [24, 12, 8, 32, 0, -6]])
 
-    action = 16
+    action = 31
     precd, succd = getActionNbghs(action, opIDsOnMchs)
     print(precd, succd)

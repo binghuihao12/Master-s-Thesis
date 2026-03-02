@@ -24,7 +24,8 @@ def plotgant(task, start, finish, resource):
     df.columns = ['Task', 'Start', 'Finish', 'Resource']
 
     # 修改开始和结束时间的数字格式
-    datetime = pd.Timestamp('20240226 00:00:00')        #起始时间
+    # datetime = pd.Timestamp('20240226 00:00:00')        #起始时间
+    datetime = pd.Timestamp('00:00:00')  # 起始时间---不写日期自动生成
     for i in range(len(df)):
         df['Start'].loc[i] = datetime + pd.Timedelta(minutes=df['Start'].loc[i])
         df['Finish'].loc[i] = datetime + pd.Timedelta(minutes=df['Finish'].loc[i])

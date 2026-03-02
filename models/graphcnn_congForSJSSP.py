@@ -119,9 +119,9 @@ class GraphCNN(nn.Module):
 
     def forward(self,
                 x,
-                graph_pool,
+                graph_pool,     #表示池化矩阵
                 padded_nei,
-                adj):
+                adj):           #邻接矩阵
 
         x_concat = x
         graph_pool = graph_pool
@@ -149,7 +149,7 @@ class GraphCNN(nn.Module):
             elif not self.neighbor_pooling_type == "max" and not self.learn_eps:
                 h = self.next_layer(h, layer, Adj_block=Adj_block)
 
-        h_nodes = h.clone()         #节点向量，160*2-->160*64
+        h_nodes = h.clone()         #节点向量，160*2-->160*64,64代表输出向量中每个节点的维度,就是输入为2维,变成了64维
         # print(graph_pool.shape, h.shape)
         pooled_h = torch.sparse.mm(graph_pool, h)       #代表图的矩阵。对于Pooling，我们可以理解成一个图到图的映射
         # pooled_h = graph_pool.spmm(h)

@@ -79,7 +79,7 @@ def fakeData(situation):
                 rowi = list_accMchcc_PourList[0]
                 endT_accPourList.append(situation.Protime[rowi][0])       #各个浇次连铸结束时间
 
-            pour_interval = 10
+            pour_interval = 1                                       #同一连铸机上浇次间隔
             # 利用各浇次的结束时间设定下一浇次的开始时间
             del endT_accPourList[0]
             # 在未加最后一个浇次开始时间时加上浇次间隔
@@ -178,15 +178,15 @@ def steelSP():
     idces = np.where(arr == -1)
     print(len(idces[0]))'''
 
-    t1 = time.time()
 
     # 连铸时间--顺序对应于每个工件
     # Cct = [35, 30, 25, 20, 24, 26,20,22,23,21]
 
 
     # 生成工况参数
-    Cct = [30]* configs.n_j
+    Cct = [20]* configs.n_j
     Protime, Proseq = uni_instance_gen(n_j=configs.n_j, n_m=configs.n_m, low=configs.low, high=configs.high,Cct = Cct)  # 此处随机生成对应的duringtime，如果修改为炼钢，那么需要在手动对第一列时间进行修改
+    Protime, Proseq = uni_instance_gen(n_j=configs.n_j, n_m=configs.n_m, low=40, high=41, Cct=Cct)
     # print('Dur')
     # print(data[0])
     # print('Mach')
@@ -198,11 +198,12 @@ def steelSP():
 
     Pouridseqs = [[i for i in range(configs.n_j)]]        #单浇次,但这个变量是[[],[]]形式
 
-    Pouridseqs = [[0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19]]          #两个浇次，在不同连铸机上
+    Pouridseqs = [[0,1,2,3,4,5,6,7],[8,9,10,11,12,13,14,15],[16,17,18,19,20,21,22,23]]          #两个浇次，在不同连铸机上
 
-    # Pouridseqs =[[0,1,2,3,4],[5,6,7,8,9]]
+    # Pouridseqs =[[0,1,2,3,4,5,6,7],[17,18,19,20,21,22,23,24,25],[8,9,10,11,12,13,14,15,16],[26,27,28,29,30,31,32,33,34]]
+    # Pouridseqs = [[0, 1, 2, 3, 4,5,6,7,8,9]]
     # 真实工况
-    Mchids_Cc = [0,1,0,1]           #浇次数目
+    Mchids_Cc = [0,1,2] #,1]   #,0,1]           #浇次数目
     realsitu = Situation(configs.n_j,configs.n_m,configs.n_p,Protime,Proseq,Cct,Pouridseqs,Mchids_Cc,low=configs.low, high=configs.high)
 
 
@@ -214,7 +215,7 @@ def steelSP():
     print(realsitu)
     print(realsitu.Protime)
 
-
+    t1 = time.perf_counter()
     # 以下开始用转换顺序后的混合流水车间进行调度决策
     env = SJSSP(n_j=fakesitu.Num_heat, n_m=fakesitu.Num_process, n_p = fakesitu.Mchslist)  # (**)
 
@@ -230,6 +231,7 @@ def steelSP():
     rewards = []
     flags = []
     memory = Memory()
+
     while True:
         fea_torch = torch.from_numpy(np.copy(fea)).to(device)
         adj_torch = torch.from_numpy(np.copy(adj)).to(device).to_sparse()
@@ -238,6 +240,8 @@ def steelSP():
         # 此处是ppo中copy过来的动作选择
         # policy_old做环境交互，生成数据
         # pi可能为动作的概率值，_是评论家计算advantage所用的b值
+
+        #####################################################
         pi, _ = ppo.policy(x=fea_torch,
                            graph_pool=g_pool_step,
                            padded_nei=None,
@@ -248,9 +252,14 @@ def steelSP():
         # print("action:", action_tensor)
         # 将CUDA张量移动到CPU上
         action_cpu = action_tensor.cpu()
-
         # 将CPU张量转换成numpy格式
         action_np = action_cpu.numpy()
+        #####################################################
+
+
+        # action_np = np.random.choice(env.omega[np.where(mask == 0)])
+
+        #####################################################
 
         # 此处的a是随机选择
         # action = np.random.choice(omega[np.where(mask == 0)])
@@ -288,26 +297,27 @@ def steelSP():
             # print('opIDsOnMchs\n', opIDsOnMchs)
             # print('LBs\n', env.LBs)
             break
-    t2 = time.time()
-    print("time_RL:",t2 - t1)
+    # print("ewwwww:",env.adj)
+    t2 = time.perf_counter()
+    print("time_RL:", t2 - t1)
 
     durAlongMchs = np.take(fakesitu.Protime, opIDsOnMchs)
     mchsEndTimes = mchsStartTimes + durAlongMchs
 
     # 以下是决策结果整理
-    print('mchsStartTimes\n', mchsStartTimes)
-    print('mchsEndTimes\n', mchsEndTimes)
-    print('opIDsOn_para\n', env.opIDsOn_para)
-    print('opIDsOnMchs\n',env.opIDsOnMchs)
+    # print('mchsStartTimes\n', mchsStartTimes)
+    # print('mchsEndTimes\n', mchsEndTimes)
+    # print('opIDsOn_para\n', env.opIDsOn_para)
+    # print('opIDsOnMchs\n',env.opIDsOnMchs)
 
     # 以下是倒序决策的流水车间的甘特图结果
-    plotgant.figdata4SP(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para, fakesitu.Num_heat, fakesitu.Num_process, fakesitu.Mchslist)
+    # plotgant.figdata4SP(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para, fakesitu.Num_heat, fakesitu.Num_process, fakesitu.Mchslist)
 
     # 此处对结果进行了正排的反转
     realsol(mchsStartTimes, mchsEndTimes, opIDsOnMchs, fakesitu)
 
     # 以下是决策结果经过正排序后
-    plotgant.figdata4Steel(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para, fakesitu.Num_heat, fakesitu.Num_process, fakesitu.Mchslist, fakesitu)
+    # plotgant.figdata4Steel(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para, fakesitu.Num_heat, fakesitu.Num_process, fakesitu.Mchslist, fakesitu)
 
 
 if __name__ == '__main__':

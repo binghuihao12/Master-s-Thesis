@@ -54,14 +54,23 @@ class ActorCritic(nn.Module):
                 candidate,
                 mask,
                 ):
-
+        #h_nodes维度[n_m*n_j,64]即node*64，h_pooled维度是1*64，固定维度
         h_pooled, h_nodes = self.feature_extract(x=x,
                                                  graph_pool=graph_pool,
                                                  padded_nei=padded_nei,
                                                  adj=adj)
         # prepare policy feature: concat omega feature with global feature 准备策略特征：连接ω和全局特征
+        # candidate为[1,工件数]维度，dummy张量的形状将为[1, 工件数, h_nodes第二维度]-->[1,20,64]，并且在每个维度上的值将根据candidate张量的值进行复制和扩展
         dummy = candidate.unsqueeze(-1).expand(-1, self.n_j, h_nodes.size(-1))
+        # h_nodes.reshape(dummy.size(0), -1, dummy.size(-1))
+        # 表示h_node[node,64]第一个维度与dummy的第一个维度相同是1，即，第二维度为-1，即根据剩余维度自动计算，第三维度与dummy的最后一个维度相同，是64。
+        # 也就是h_node形状变为[1,node,64]-->[1,100,64]
+        # torch.gather(input, dim, index): 该函数从input张量中按照index张量提供的索引值收集数据。
+        # 在这里，input是通过重塑后的h_nodes张量，dim=1表示在第1维度上进行索引操作，index=dummy是你之前计算得到的张量。
+        # 得到的candidate_feature维度与dummy一致为[1,n_j(20),64],但元素是candidate中对应元素
         candidate_feature = torch.gather(h_nodes.reshape(dummy.size(0), -1, dummy.size(-1)), 1, dummy)
+        # 将h_pooled张量在每个维度上扩展为candidate_feature张量的对应维度大小。这将使得h_pooled张量的形状变为与candidate_feature相同的形状。
+        # 也就是h_pooled_repeated大小为[1,20,64]
         h_pooled_repeated = h_pooled.unsqueeze(1).expand_as(candidate_feature)
 
         '''# prepare policy feature: concat row work remaining feature
@@ -79,7 +88,7 @@ class ActorCritic(nn.Module):
 
         # perform mask
         mask_reshape = mask.reshape(candidate_scores.size())
-        candidate_scores[mask_reshape] = float('-inf')
+        candidate_scores[mask_reshape] = float('-inf')  #满足mask_reshape条件的元素在candidate_scores中将被设置为负无穷
 
         #得到几个动作的概率值
         pi = F.softmax(candidate_scores, dim=1)

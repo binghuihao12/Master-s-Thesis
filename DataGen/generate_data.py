@@ -1,10 +1,12 @@
 import numpy as np
+
+from Params import configs
 from uniform_instance_gen import uni_instance_gen
 
-j = 20
-m = 5
-l = 1
-h = 99
+j = configs.n_j
+m = configs.n_m
+l = configs.low
+h = configs.high
 batch_size = 100
 seed = 200
 

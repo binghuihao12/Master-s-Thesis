@@ -392,27 +392,27 @@ def plotmylog(mylog,vali_log_plot):
     mylog = np.array(mylog)
     stride = 10
     Iternum = mylog[:,0].reshape(-1, stride).mean(axis=-1)
-    reward = mylog[:,1].reshape(-1, stride).mean(axis=-1)
+    # reward = mylog[:,1].reshape(-1, stride).mean(axis=-1)
     Vloss = mylog[:,2].reshape(-1, stride).mean(axis=-1)
     loss = mylog[:,3].reshape(-1, stride).mean(axis=-1)
     # 创建一个图形窗口和子图
-    fig, axes = plt.subplots(nrows=2, ncols=2)
+    fig, axes = plt.subplots(nrows=1, ncols=3)
 
-    axes[1, 0].plot(Iternum, reward)
+    # axes[1, 0].plot(Iternum, reward)
     axes[0,1].plot(Iternum, Vloss)
     axes[0,0].plot(Iternum, loss)
 
-    axes[1, 0].set_title('reward')
+    # axes[1, 0].set_title('reward')
     axes[0, 1].set_title('Vloss')
     axes[0, 0].set_title('loss')
-    axes[1, 1].set_title('vali_reward')
+    axes[0, 2].set_title('vali_reward')
 
     # 以下记录vali
     vali_log_plot = np.array(vali_log_plot)
     index = vali_log_plot[:, 0]
     val_reward = vali_log_plot[:, 1]
 
-    axes[1, 1].plot(index, val_reward)
+    axes[0,2].plot(index, val_reward)
 
     # 调整子图之间的间距
     plt.tight_layout()

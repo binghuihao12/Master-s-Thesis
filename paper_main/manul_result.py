@@ -44,8 +44,8 @@ def manuldeal(realsitu,oldsolution,newSitu,newsolution):
         stsCct_StartT.append(tempBeforeCct)
         stsCct_EndT.append(oldsolution.mchsEndTimes[rowindex][colindex])
         stsCct_Mchids.append(oldsolution.opIDsOn_para[rowindex][colindex])
-    print("静态调度各炉次连铸的开始时间", stsCct_StartT)
-    print("静态调度各炉次连铸的并行机id", stsCct_Mchids)
+    # print("静态调度各炉次连铸的开始时间", stsCct_StartT)
+    # print("静态调度各炉次连铸的并行机id", stsCct_Mchids)
 
     ### 连铸前的调度都别动
     beforeCct = []
@@ -55,8 +55,8 @@ def manuldeal(realsitu,oldsolution,newSitu,newsolution):
         rowindex, colindex = rowindexs[0], colindexs[0]
         tempBeforeCct = newsolution.mchsEndTimes[rowindex][colindex]
         beforeCct.append(tempBeforeCct)
-    print("各炉次连铸前的结束时间", beforeCct)
-    print("浇次情况：", newSitu.Pouridseqs, newSitu.New_Pouridseqs)
+    # print("各炉次连铸前的结束时间", beforeCct)
+    # print("浇次情况：", newSitu.Pouridseqs, newSitu.New_Pouridseqs)
 
     ### 确定新订单各炉次的动作id
     opIds_Cct = [((i + 1) * newSitu.Num_process - 1) for i in range(newSitu.New_Num_heat)]
@@ -82,7 +82,7 @@ def manuldeal(realsitu,oldsolution,newSitu,newsolution):
         delaytime_pour[i] = max(time_interval)  # 令当前浇次的延长时间为所有炉次的就绪时间
         # 如果当前浇次是连铸机上第一个浇次，那么浇次开始的延迟时间就是自己的延迟时间，
         # 如果非第一浇次，那么浇次的延迟时间要累计前面浇次的延长时间
-    print(delaytime_pour)
+    # print(delaytime_pour)
 
     ### 计算以浇次对象的浇次就绪时间和浇次加工时间
     Rdytime_pour = [0] * newSitu.New_Num_pour  # 计算浇次就绪时间
@@ -133,9 +133,9 @@ def manuldeal(realsitu,oldsolution,newSitu,newsolution):
         jobRdyTime_a = Rdytime_pour[i]
         startTime_a,flag = newpermissibleLS(a, durMat, startTimesForMchOfa, opsIDsForMchOfa, opIDsOn_paraOfa, n_p_a, jobRdyTime_a)
 
-    print("浇次开始时间:",startTimesForMchOfa)
-    print(opsIDsForMchOfa)
-    print(opIDsOn_paraOfa)
+    # print("浇次开始时间:",startTimesForMchOfa)
+    # print(opsIDsForMchOfa)
+    # print(opIDsOn_paraOfa)
     # 浇次开始时间
     newstart_Cct =  startTimesForMchOfa     #长度为New_Num_pour
     newpara_Cct = opIDsOn_paraOfa
@@ -171,12 +171,12 @@ def manuldeal(realsitu,oldsolution,newSitu,newsolution):
             dyCct_EndT[heatId] = dyCct_StartT[heatId] + newSitu.New_Cct[heatId]
             opIds_para_Cct[heatId] = newpara_Cct[i]
 
-    print("-----------------------")
-    print(dyCct_StartT)
-    print(dyCct_EndT)
-    print(opIds_para_Cct)
-    print(opIds_Cct)
-    print("-----------------------")
+    # print("-----------------------")
+    # print(dyCct_StartT)
+    # print(dyCct_EndT)
+    # print(opIds_para_Cct)
+    # print(opIds_Cct)
+    # print("-----------------------")
 
 
     mchsStartTimes = copy.deepcopy(newsolution.mchsStartTimes)
@@ -211,8 +211,8 @@ def manuldeal(realsitu,oldsolution,newSitu,newsolution):
     print("---------画图--------------")
     """
 
-    plotgant.figdata4SP(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para, newSitu.New_Num_heat,
-                        newSitu.Num_process, newSitu.Mchslist)
+    # plotgant.figdata4SP(opIDsOnMchs, mchsStartTimes, mchsEndTimes, opIDsOn_para, newSitu.New_Num_heat,
+    #                     newSitu.Num_process, newSitu.Mchslist)
     # return manul_result
     return opIDsOnMchs,mchsStartTimes,mchsEndTimes,opIDsOn_para
 
