@@ -44,6 +44,7 @@ from agent_utils import eval_actions, select_action
 from validation import validate
 
 
+#验证完毕，正确
 class TrainConfig:
     """
     训练配置类
@@ -176,7 +177,6 @@ class TrainConfig:
     ):
         """
         初始化训练配置
-        
         将所有参数保存为实例属性，方便后续访问
         """
         # 问题规模参数
@@ -226,7 +226,7 @@ class TrainConfig:
         self.output_dir = output_dir
         self.model_dir = model_dir
 
-
+#与原代码一致
 class Memory:
     """
     经验回放缓冲区 (Experience Replay Buffer)
@@ -343,10 +343,15 @@ class SimplePPO:
         # PPO需要计算新旧策略的比率，所以需要保存旧策略
         self.policy_old = deepcopy(self.policy)
         self.policy_old.load_state_dict(self.policy.state_dict())
-        
+
         # Adam优化器，用于更新网络参数
         self.optimizer = torch.optim.Adam(self.policy.parameters(), lr=config.lr)
-        
+        #学习率调度器
+        self.scheduler = torch.optim.lr_scheduler.StepLR(
+            self.optimizer,  # 关联的Adam优化器
+            step_size=2000,  # 每训练2000轮（更新步），学习率衰减一次
+            gamma=0.9  # 衰减系数：每次衰减为当前学习率的90%
+        )
         # 均方误差损失，用于价值网络的训练
         self.V_loss_2 = torch.nn.MSELoss()
     
@@ -486,10 +491,8 @@ class SimplePPO:
 def generate_validation_data(n_j, n_m, low, high, size, seed):
     """
     生成验证集数据
-    
     验证集用于评估训练过程中模型的性能。
     使用固定的随机种子生成，保证每次运行结果一致。
-    
     参数：
         n_j: 工件数
         n_m: 机器数
@@ -497,7 +500,6 @@ def generate_validation_data(n_j, n_m, low, high, size, seed):
         high: 加工时间上限
         size: 验证集大小（实例数量）
         seed: 随机种子
-    
     返回：
         vali_data: 验证集列表，每个元素是(times, machines)元组
     """
@@ -575,7 +577,6 @@ def train(config: TrainConfig):
     
     # 创建PPO算法实例
     ppo = SimplePPO(config)
-    
     # 计算图池化矩阵，用于聚合图级别信息
     g_pool_step = g_pool_cal(
         graph_pool_type=config.graph_pool_type,
@@ -604,7 +605,7 @@ def train(config: TrainConfig):
         candidate_envs = [] # 候选动作
         mask_envs = []      # 掩码
         
-        # 重置所有环境，获取初始状态
+        # 重置所有环境，获取初始状态（每次都随机生成一次数据在配置的参数下 ）
         for i, env in enumerate(envs):
             adj, fea, candidate, mask = env.reset(
                 uni_instance_gen(n_j=config.n_j, n_m=config.n_m, low=config.low, high=config.high)
@@ -613,7 +614,7 @@ def train(config: TrainConfig):
             fea_envs.append(fea)
             candidate_envs.append(candidate)
             mask_envs.append(mask)
-            ep_rewards[i] = 0#原来为ep_rewards[i] = - env.initQuality
+            ep_rewards[i] = - env.initQuality#代码改成了0  待验证用哪个，印象中这里的意思是把整个加工时间的和为复数 最后的奖励为加工时间-最理想的加工时间，这样就需要最大化reward了
         
         # ========== 环境交互循环：收集一个完整episode的经验 ==========
         while True:
@@ -804,24 +805,21 @@ def main():
     """
     # 创建训练配置
     config = TrainConfig(
-        # 问题规模参数
+        # 问题规模参数 核心每次必须改
         n_j=20,                    # 20个工件
         n_m=5,                     # 5个工序（5道工序）
         n_p=[4, 4, 4, 4, 1],       # 每阶段并行机数量
-        
         # 时间参数
         low=40,                    # 工序时间下限
         high=45,                   # 工序时间上限
-        
+#-------------------------------------------------------------------
         # 训练参数
         num_envs=8,                # 8个并行环境
         max_updates=3000,          # 训练3000轮
         lr=2e-5,                   # 学习率
-        
         # 验证参数
         vali_interval=20,          # 每20轮验证一次
         vali_size=100,             # 验证集100个实例
-        
         # 设备和种子
         device='cuda',             # 使用GPU
         torch_seed=600,
@@ -829,8 +827,8 @@ def main():
         np_seed_validation=200,
         
         # 输出路径
-        output_dir='./Genfile',    # 日志输出目录
-        model_dir='./MyNetwork',   # 模型保存目录
+        output_dir='./Genfile_hbh',    # 日志输出目录
+        model_dir='./MyNetwork_hbh',   # 模型保存目录
     )
     
     # 开始训练
